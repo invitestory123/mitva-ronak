@@ -210,11 +210,18 @@ function ScratchHeart() {
       await Promise.all([
         img.decode().catch(() => {}),
         document.fonts?.load("48px 'Pinyon Script'").catch(() => {}),
+        document.fonts?.load("600 24px 'Cormorant Garamond'").catch(() => {}),
       ]);
       if (cancelled) return;
       const W = (c.width = c.offsetWidth * 2);
       const H = (c.height = c.offsetHeight * 2);
-      ctx.drawImage(img, 0, 0, W, H);
+      if (!W || !H) return;
+      if (img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, 0, 0, W, H);
+      } else {
+        ctx.fillStyle = "#d9bc82";
+        ctx.fillRect(0, 0, W, H);
+      }
       // mute the foil to antique champagne
       ctx.globalCompositeOperation = "saturation";
       ctx.fillStyle = "hsl(40, 38%, 50%)";
@@ -230,6 +237,13 @@ function ScratchHeart() {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
       ctx.globalCompositeOperation = "source-over";
+      // smooth champagne wash behind the text so the foil creases don't obscure it
+      const veil = ctx.createRadialGradient(W / 2, H * 0.5, W * 0.04, W / 2, H * 0.5, W * 0.44);
+      veil.addColorStop(0, "rgba(248, 236, 208, 0.92)");
+      veil.addColorStop(0.65, "rgba(232, 208, 160, 0.68)");
+      veil.addColorStop(1, "rgba(214, 184, 128, 0.18)");
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, 0, W, H);
       // debossed hairline heart
       ctx.save();
       ctx.translate(W * 0.1, H * 0.1);
@@ -238,14 +252,20 @@ function ScratchHeart() {
       ctx.strokeStyle = "rgba(60,30,8,.45)";
       ctx.stroke(new Path2D(HEART));
       ctx.restore();
-      ctx.fillStyle = "rgba(58,8,14,.82)";
+      ctx.save();
+      ctx.fillStyle = "#2a0408";
       ctx.textAlign = "center";
-      ctx.font = `${W * 0.1}px 'Pinyon Script', cursive`;
-      ctx.fillText("Gently scratch", W / 2, H * 0.43);
-      ctx.fillText("to reveal", W / 2, H * 0.55);
-      ctx.font = `500 ${W * 0.028}px 'Cormorant Garamond', serif`;
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "rgba(255, 248, 230, 0.85)";
+      ctx.shadowBlur = W * 0.012;
+      ctx.font = `${W * 0.105}px 'Pinyon Script', cursive`;
+      ctx.fillText("Gently scratch", W / 2, H * 0.41);
+      ctx.fillText("to reveal", W / 2, H * 0.53);
+      ctx.shadowBlur = W * 0.008;
+      ctx.font = `600 ${W * 0.036}px 'Cormorant Garamond', serif`;
       ctx.letterSpacing = `${W * 0.012}px`;
       ctx.fillText("THE DATE", W / 2, H * 0.65);
+      ctx.restore();
     };
     paint();
 
@@ -340,12 +360,12 @@ function ScratchHeart() {
           <div
             className={`relative -mt-[6%] transition-all duration-[1400ms] ${done ? "translate-y-0 opacity-100" : "translate-y-2 opacity-90"}`}
           >
-            <p className="smallcaps !text-[0.58rem] text-gold/80">Tuesday</p>
+            <p className="smallcaps !text-[0.65rem] text-gold">Tuesday</p>
             <p className="mt-1 font-display text-7xl font-light leading-none foil-text sm:text-8xl">
               16
             </p>
             <p className="font-display text-2xl italic text-gold-soft">February</p>
-            <p className="smallcaps mt-2 !text-[0.6rem] text-gold/70">MMXXVII</p>
+            <p className="smallcaps mt-2 !text-[0.65rem] text-gold/90">MMXXVII</p>
           </div>
         </div>
         <canvas
@@ -708,11 +728,13 @@ function Invite() {
               {
                 r: "The Bride",
                 n: "Mitva Patel",
+                p: "Daughter of Pravin Bhoraniya & Dharmistha Bhoraniya",
               },
               null,
               {
                 r: "The Groom",
                 n: "Ronak Patel",
+                p: "Late son of Dineshchandra Patel and Meenaben Patel",
               },
             ].map((c, i) =>
               c ? (
@@ -722,6 +744,7 @@ function Invite() {
                       {i === 0 ? "I" : "II"} — {c.r}
                     </p>
                     <h4 className="mt-5 font-display text-4xl font-light text-gold-soft">{c.n}</h4>
+                    <p className="mt-3 font-display text-base italic text-gold/80">{c.p}</p>
                     <span className="mx-auto mt-6 block h-[0.5px] w-10 bg-gold/60" />
                   </Frame>
                 </div>
@@ -787,41 +810,69 @@ function Invite() {
         />
         <div className="relative mx-auto max-w-xl">
           <Heading kicker="The Programme" title="Wedding Events" />
-          <div className="mt-14 space-y-6">
+          <div className="mt-14 space-y-10">
             {[
               {
-                n: "I",
-                t: "Wedding Ceremony",
-                d: "Tuesday, 16 February 2027",
-                s: "11:00 AM",
+                day: "Monday · 15 February 2027",
+                items: [
+                  { n: "I", t: "Mandva Muhurat", s: "3:00 PM" },
+                  { n: "II", t: "Haldi Ceremony", s: "5:00 PM" },
+                  { n: "III", t: "Dinner", s: "7:30 PM" },
+                  { n: "IV", t: "Sangeet Ceremony", s: "9:00 PM" },
+                ],
               },
               {
-                n: "II",
-                t: "The Venue",
-                d: "Waves Club",
-                s: "Kedar Bumiya Marg, opp. Narayan Essenza, Bhayli, Vadodara, Gujarat 391410, India",
+                day: "Tuesday · 16 February 2027",
+                items: [
+                  { n: "V", t: "Wedding Ceremony", s: "11:00 AM · Followed by lunch" },
+                ],
               },
-            ].map((e) => (
-              <div key={e.t} data-reveal>
-                <Frame className="glass flex items-center gap-6 px-6 py-7 text-left sm:px-8">
-                  <span className="w-12 shrink-0 border-r-[0.5px] border-gold/40 pr-4 text-center font-display text-2xl font-light italic text-gold">
-                    {e.n}
-                  </span>
-                  <div>
-                    <p className="font-display text-3xl font-light italic text-gold-soft">{e.t}</p>
-                    <p className="smallcaps mt-2 !text-[0.6rem] !tracking-[0.3em] text-gold/85">
-                      {e.d}
-                    </p>
-                    <p className="mt-1 text-sm text-gold-soft/65">{e.s}</p>
+            ].map((group) => (
+              <div key={group.day} className="space-y-4">
+                <p data-reveal className="smallcaps !text-[0.65rem] text-gold/85">
+                  {group.day}
+                </p>
+                {group.items.map((e) => (
+                  <div key={e.t} data-reveal>
+                    <Frame className="glass flex items-center gap-6 px-6 py-7 text-left sm:px-8">
+                      <span className="w-12 shrink-0 border-r-[0.5px] border-gold/40 pr-4 text-center font-display text-2xl font-light italic text-gold">
+                        {e.n}
+                      </span>
+                      <div>
+                        <p className="font-display text-3xl font-light italic text-gold-soft">
+                          {e.t}
+                        </p>
+                        <p className="mt-1 text-sm text-gold-soft/75">{e.s}</p>
+                      </div>
+                    </Frame>
                   </div>
-                </Frame>
+                ))}
               </div>
             ))}
+            <div data-reveal className="pt-2">
+              <Frame className="glass flex items-center gap-6 px-6 py-7 text-left sm:px-8">
+                <span className="w-12 shrink-0 border-r-[0.5px] border-gold/40 pr-4 text-center font-display text-2xl font-light italic text-gold">
+                  VI
+                </span>
+                <div>
+                  <p className="font-display text-3xl font-light italic text-gold-soft">
+                    The Venue
+                  </p>
+                  <p className="smallcaps mt-2 !text-[0.6rem] !tracking-[0.3em] text-gold/85">
+                    Waves Club
+                  </p>
+                  <p className="mt-1 text-sm text-gold-soft/65">
+                    Kedar Bumiya Marg, opp. Narayan Essenza, Bhayli, Vadodara, Gujarat 391410,
+                    India
+                  </p>
+                </div>
+              </Frame>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ---------- RSVP ---------- */}
+      {/* ---------- Closing ---------- */}
       <section className="grain relative overflow-hidden text-center">
         <img
           src={hero}
@@ -842,9 +893,6 @@ function Invite() {
           className="absolute bottom-0 right-0 h-40 w-40 opacity-85 sm:h-56 sm:w-56"
         />
         <div className="relative flex min-h-[44rem] flex-col items-center px-6 pt-40">
-          <p data-reveal className="smallcaps text-gold/80">
-            Kindly respond
-          </p>
           <h3
             data-reveal
             className="mt-5 font-display text-5xl font-light italic leading-tight foil-text sm:text-6xl"
@@ -858,17 +906,10 @@ function Invite() {
           </div>
           <a
             data-reveal
-            href="mailto:?subject=RSVP%20%E2%80%94%20Mitva%20%26%20Ronak%20Wedding&body=We%20will%20be%20there!%20Number%20of%20guests%3A%20"
-            className="premium-action foil-fill smallcaps mt-10 inline-flex items-center gap-4 rounded-full px-12 py-4 !text-[0.75rem] text-primary"
-          >
-            RSVP <span aria-hidden className="h-[0.5px] w-6 bg-primary/70" />
-          </a>
-          <a
-            data-reveal
             href={MAPS}
             target="_blank"
             rel="noreferrer"
-            className="premium-action smallcaps mt-5 inline-flex items-center gap-3 rounded-full border-[0.5px] border-gold/60 bg-background/40 px-8 py-3 text-gold-soft backdrop-blur transition-colors duration-500 hover:border-gold hover:bg-background/60"
+            className="premium-action smallcaps mt-10 inline-flex items-center gap-3 rounded-full border-[0.5px] border-gold/60 bg-background/40 px-8 py-3 text-gold-soft backdrop-blur transition-colors duration-500 hover:border-gold hover:bg-background/60"
           >
             Directions{" "}
             <span aria-hidden className="font-display text-base normal-case tracking-normal">
